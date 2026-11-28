@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Banco + Chat IA</title>
+<link rel="stylesheet" href="css/estilo.css">
+  <!-- PWA:inicio (gerado pelo Mini SK — pode refazer no painel 📱 PWA) -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Banco+Chat">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+      addEventListener('load', function () { navigator.serviceWorker.register('service-worker.js').catch(function (e) { console.warn('Service worker:', e); }); });
+    }
+  </script>
+  <!-- PWA:fim -->
+</head>
+<body>
+<header class="cab">
+  <div class="cab-esq"><span class="cab-ico">🗄</span><div><h1>Banco + Chat IA</h1><span class="mut" id="cab-st">Desconectado · <span id="versao"></span></span></div></div>
+  <span class="badge" id="badge-ia">⚡ sem IA</span>
+</header>
+<nav class="abas">
+  <button class="aba ativa" data-aba="chat">💬 Chat</button>
+  <button class="aba" data-aba="banco">🗄 Banco</button>
+  <button class="aba" data-aba="chaves">🔑 Chaves</button>
+  <button class="aba" data-aba="config">⚙️ Config</button>
+</nav>
+
+<!-- ═════════ CHAT ═════════ -->
+<section class="tela ativa" id="tela-chat">
+  <div class="card barra">
+    <div class="linha"><select id="ch-conv" style="flex:1"></select><button id="ch-nova" title="Conversa nova">＋</button><button id="ch-apagar" title="Apagar esta conversa">🗑</button><button id="ch-baixar" title="Baixar a conversa">⬇</button></div>
+    <div class="linha"><select id="ch-ia" style="flex:1"></select><label class="mut"><input type="checkbox" id="ch-esquema" checked> 📐 a IA vê as tabelas</label></div>
+    <div id="ch-st" class="mut"></div>
+  </div>
+  <div id="msgs" class="msgs"><div class="msg sis">💬 Escreva ou fale. Se o banco estiver ligado (🗄), a IA já conhece as suas tabelas e pode montar o comando para criar ou mudar — você confere e toca em ▶ Rodar.</div></div>
+  <div id="anexos" class="anexos" hidden></div>
+  <div class="entrada">
+    <button id="ch-clip" title="Mandar arquivo, imagem ou .zip">📎</button><input type="file" id="ch-arq" multiple hidden>
+    <textarea id="ch-txt" rows="1" placeholder="Pergunte, peça uma tabela, mande um .zip…"></textarea>
+    <button id="ch-mic" title="Falar">🎤</button>
+    <button id="ch-ir" class="p" title="Enviar">➤</button>
+  </div>
+  <div class="linha acoes"><button id="ch-voz">🔊 Ler: não</button><button id="ch-esq-ver">📐 Mostrar o esquema</button><button id="ch-parar" hidden>⏹ Parar</button></div>
+</section>
+
+<!-- ═════════ BANCO ═════════ -->
+<section class="tela" id="tela-banco">
+  <div class="card">
+    <b>🔌 Ligar o banco</b>
+    <select id="bd-tipo">
+      <option value="neon">Neon (endereço postgresql://… do neon.tech)</option>
+      <option value="supabase">Supabase (endereço do projeto + token)</option>
+      <option value="pc">Qualquer Postgres pelo programa do PC (Neon ou Supabase)</option>
+    </select>
+    <div id="bd-neon"><input id="bd-conn" type="password" placeholder="postgresql://usuario:senha@ep-xxxx.neon.tech/neondb?sslmode=require" autocomplete="off"></div>
+    <div id="bd-supa" hidden>
+      <input id="bd-supa-url" placeholder="https://xxxxxxxx.supabase.co (Project Settings → API → URL)">
+      <input id="bd-supa-tok" type="password" placeholder="Token pessoal sbp_… (supabase.com → Account → Access Tokens)" autocomplete="off">
+      <p class="mut">⚠️ O token pessoal manda em TODOS os seus projetos do Supabase. Guarde só aqui; se vazar, apague em Access Tokens. No celular, se o navegador bloquear, ligue o 🔀 proxy em ⚙️ só para testar (o token passa por lá), ou use o programa do PC.</p>
+    </div>
+    <div class="linha"><button class="p" id="bd-ligar">🔌 Conectar</button><button id="bd-olho">👁</button><label class="mut"><input type="checkbox" id="bd-lembrar"> lembrar neste aparelho</label></div>
+    <div id="bd-st" class="st"></div>
+  </div>
+  <div id="bd-area" hidden>
+    <div class="card">
+      <div class="linha"><b style="flex:1">📋 Tabelas</b><button id="bd-atual">⟳</button><button id="bd-backup">⬇ Backup</button><button id="bd-formato">📐 Esquema (.md)</button></div>
+      <div id="bd-tabs"></div>
+    </div>
+    <div class="card" id="bd-ver" hidden>
+      <div class="linha"><b id="bd-ver-nome" style="flex:1"></b><button id="bd-ant">◀</button><span id="bd-pag" class="mut"></span><button id="bd-prox">▶</button><button id="bd-fechar">✕</button></div>
+      <p id="bd-cols" class="mut"></p><div class="grade" id="bd-grade"></div>
+      <div class="linha"><button id="bd-csv">⬇ CSV</button><button id="bd-json">⬇ JSON</button><button id="bd-ia-tab">🤖 Explicar esta tabela no chat</button></div>
+    </div>
+    <div class="card">
+      <b>🤖 Pedir à IA (crie ou mude tabelas falando)</b>
+      <p class="mut">Ex.: <i>"quero uma tabela de clientes com nome, CPF e telefone"</i>. A IA vê as tabelas que já existem, monta o comando no formato certo e explica. Você confere e toca em ▶ Rodar.</p>
+      <textarea id="bd-pedido" placeholder="O que você quer no banco?"></textarea>
+      <div class="linha"><button id="bd-mic">🎤 Falar</button><button class="p" id="bd-montar">🤖 Montar o comando</button></div>
+      <div id="bd-resp"></div>
+    </div>
+    <div class="card">
+      <b>▶ Comando (SQL)</b>
+      <p class="mut">Consultar: <code>select * from clientes limit 20</code>. O que muda ou apaga pede <b>CONFIRMO</b>.</p>
+      <textarea id="bd-sql" spellcheck="false" autocapitalize="off"></textarea>
+      <div class="linha"><button class="p" id="bd-rodar">▶ Rodar</button></div>
+      <div class="grade" id="bd-res"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════ CHAVES ═════════ -->
+<section class="tela" id="tela-chaves">
+  <div class="card">
+    <b>🔎 Cole QUALQUER chave</b>
+    <p class="mut">Eu reconheço de quem é: Gemini (AIza… ou AQ.…), Groq (gsk_…), Perplexity (pplx-…), OpenRouter (sk-or-…), Claude (sk-ant-…), Grok (xai-…). Monica e OpenAI começam igual (sk-…): escolha você. Pode ter <b>várias chaves</b>: quando uma acaba, eu passo para a próxima sozinho (🔁 revezamento).</p>
+    <div class="linha" style="flex-wrap:nowrap"><input id="k-valor" type="password" placeholder="Cole a chave aqui" autocomplete="off" style="flex:1"><button id="k-olho">👁</button></div>
+    <div class="linha"><select id="k-tipo" style="flex:1"></select><input id="k-nome" placeholder="Apelido (opcional)" style="flex:1"></div>
+    <div class="linha"><button class="p" id="k-add">➕ Guardar</button></div>
+    <p id="k-msg" class="mut"></p>
+  </div>
+  <div class="card">
+    <div class="linha"><b style="flex:1">🔁 Fila do revezamento</b><button id="k-testar-todas">🧪 Testar todas</button></div>
+    <p class="mut">No modo 🔁 Automático, eu uso a primeira; se ela falhar (limite, sem crédito, chave errada, bloqueio), passo para a próxima. Use ⬆ ⬇ para mudar a ordem.</p>
+    <div id="k-lista"></div>
+  </div>
+  <div class="card">
+    <b>🦙 Ollama (no PC ou no Termux)</b>
+    <div class="linha"><input id="k-ollama" placeholder="http://127.0.0.1:11434" style="flex:1"><button id="k-ollama-ver">🔄 Ver modelos</button></div>
+    <div class="linha"><select id="k-ollama-mod" style="flex:1"></select><button id="k-ollama-add">➕ Pôr na fila</button></div>
+    <p id="k-ollama-msg" class="mut"></p>
+  </div>
+</section>
+
+<!-- ═════════ CONFIG ═════════ -->
+<section class="tela" id="tela-config">
+  <div class="card">
+    <b>🔀 Quando o navegador bloquear (Monica, Perplexity, Supabase…)</b>
+    <p class="mut">Ordem: 1) direto · 2) pelo programa do PC (se estiver aberto nele) · 3) proxy grátis corsproxy.io — <b>só se você ligar aqui</b>. ⚠️ No 3, a chave passa pelo proxy: use só para testar e depois gere outra.</p>
+    <label><input type="checkbox" id="cf-proxy"> 🔀 Usar o proxy grátis quando bloquear</label>
+  </div>
+  <div class="card">
+    <b>🗣 Voz natural (grátis)</b>
+    <p class="mut">Usa a voz do Edge pelo programinha <code>voz-francisco.py</code> (Termux) ou o programa do PC (porta 7790). <b>Não uso voz de robô.</b></p>
+    <select id="cf-voz"><option value="pt-BR-FranciscaNeural">Francisca</option><option value="pt-BR-FranciscoNeural">Francisco</option><option value="pt-BR-AntonioNeural">Antônio</option><option value="pt-BR-ThalitaMultilingualNeural">Thalita</option></select>
+    <div class="linha"><button id="cf-voz-teste">▶ Ouvir</button><span id="cf-voz-st" class="mut"></span></div>
+  </div>
+  <div class="card">
+    <b>💾 Salvar sozinho</b>
+    <p class="mut">As conversas (e os .zip que você manda) ficam guardadas <b>sozinhas neste aparelho</b>. Se quiser, também guardo cada mensagem numa tabela do banco.</p>
+    <label><input type="checkbox" id="cf-salvar-banco"> Guardar também no banco, na tabela <code>chat_historico</code></label>
+    <div class="linha"><button id="cf-criar-hist">🧩 Criar a tabela chat_historico</button></div>
+    <p id="cf-hist-st" class="mut"></p>
+  </div>
+  <div class="card">
+    <b>📦 Backup do app</b>
+    <div class="linha"><button id="cf-bk">⬇ Baixar conversas e configurações (sem as chaves)</button><button id="cf-bk-in">⬆ Trazer</button><input type="file" id="cf-bk-arq" accept=".json" hidden></div>
+  </div>
+  <div class="card">
+    <b>🎨 Cores</b>
+    <div class="linha"><button data-tema="">Escuro</button><button data-tema="claro">Claro</button></div>
+  </div>
+</section>
+
+<div class="modal" id="modal" hidden><div class="modal-caixa">
+  <h3>✋ Esse comando muda ou apaga dados</h3>
+  <p class="mut">Confira antes. Se apagar, só volta pelo backup.</p>
+  <pre id="modal-sql"></pre>
+  <p>Para rodar, escreva <b>CONFIRMO</b>:</p><input id="modal-in" autocomplete="off">
+  <div class="linha" style="justify-content:flex-end"><button id="modal-nao">Cancelar</button><button class="perigo" id="modal-sim">Rodar</button></div>
+</div></div>
+<button id="calar" class="calar" hidden>🔇 Calar</button>
+<div id="avisos"></div>
+
+<script src="lib/reconhecer.js"></script>
+<script src="lib/jszip.min.js"></script>
+<script src="js/00-base.js"></script>
+<script src="js/10-chaves.js"></script>
+<script src="js/20-ia.js"></script>
+<script src="js/30-banco.js"></script>
+<script src="js/40-chat.js"></script>
+<script src="js/90-inicio.js"></script>
+</body>
+</html>
